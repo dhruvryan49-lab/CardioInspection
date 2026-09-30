@@ -1412,3 +1412,4 @@ The architecture should be updated after final verification of:
 * model experiments.
 
 Implementation should begin with **dataset verification and a minimal reproducible baseline**, not with the frontend or 3D visualization.
+    
