@@ -1411,5 +1411,88 @@ The architecture should be updated after final verification of:
 * anatomical resources;
 * model experiments.
 
+# 31. Dataset
+
+### Primary Dataset
+
+The initial development dataset is the **Extended Z-Alizadeh Sani dataset**, obtained from the UCI Machine Learning Repository.
+
+The populated worksheet contains:
+
+- **303 patient records**
+- **59 columns**
+- Clinical, demographic, laboratory, ECG, and echocardiographic variables
+- Vessel-specific labels for:
+  - **LAD** — Left Anterior Descending artery
+  - **LCX** — Left Circumflex artery
+  - **RCA** — Right Coronary Artery
+- An overall CAD label represented by the `Cath` column
+
+The dataset contains no missing values and no exact duplicate rows according to the initial forensic inspection.
+
+### Prediction Targets
+
+The system will initially investigate four binary prediction tasks:
+
+| Target | Positive class | Negative class |
+|---|---|---|
+| CAD (`Cath`) | CAD | Normal |
+| LAD | Stenotic | Normal |
+| LCX | Stenotic | Normal |
+| RCA | Stenotic | Normal |
+
+Observed class distributions in the 303-patient dataset:
+
+| Target | Positive | Negative |
+|---|---:|---:|
+| CAD (`Cath`) | 216 | 87 |
+| LAD | 177 | 126 |
+| LCX | 119 | 184 |
+| RCA | 114 | 189 |
+
+These distributions will be considered when designing the validation and evaluation strategy.
+
+### Feature Handling
+
+The raw dataset will remain unchanged. All cleaning and transformation will be performed in the preprocessing pipeline.
+
+Known preprocessing considerations include:
+
+- `Exertional CP` is constant across all 303 observations and therefore provides no predictive information.
+- `Sex` contains the values `Male` and `Fmale`; the latter will be normalized to the intended categorical representation during preprocessing rather than modifying the raw dataset.
+- Several categorical clinical variables are represented using string values such as `Y/N`, severity categories, and diagnostic categories and will require explicit encoding.
+- Near-constant clinical variables will not automatically be removed solely because of their low frequency. Their usefulness and methodological validity will be investigated before exclusion.
+
+### Target Leakage Prevention
+
+The target columns (`LAD`, `LCX`, `RCA`, and `Cath`) will never be used as input features for their corresponding prediction tasks.
+
+Additional leakage analysis is required before finalizing the feature set. In particular, some variables represent echocardiographic or other diagnostic findings, and the available dataset documentation alone does not establish whether every feature would have been available at the intended prediction time.
+
+Therefore, the initial architecture will distinguish between:
+
+1. **Core clinical/ECG features** that are plausibly available before advanced diagnostic assessment.
+2. **Extended diagnostic features**, such as echocardiographic variables, whose inclusion will be evaluated after establishing their temporal and methodological appropriateness.
+
+The project will not describe the resulting model as a pre-diagnostic prediction system until this issue has been verified.
+
+### Validation Strategy
+
+Because the dataset contains only 303 patients, evaluation must account for the limited sample size.
+
+The project will avoid relying on a single arbitrary train/test split as the sole evidence of model performance. The initial experiments will investigate stratified cross-validation and leakage-safe preprocessing so that transformations are learned only from the relevant training folds.
+
+Final model selection and evaluation methodology will be documented in `EXPERIMENTS.md` as experiments are conducted.
+
+### Dataset Limitations
+
+The primary dataset is relatively small for machine-learning development. Consequently:
+
+- Reported performance may have substantial uncertainty.
+- Model performance must not be interpreted as clinical validation.
+- Cross-validation results should be accompanied by appropriate metrics rather than accuracy alone.
+- External datasets will be investigated for additional validation once the initial pipeline is established.
+
+The workbook also contains a second worksheet with additional vessel-location fields (including proximal, mid, and distal LAD/LCX/RCA fields), but that worksheet contains zero patient records in the downloaded copy. These fields are therefore not part of the current training dataset.
+
 Implementation should begin with **dataset verification and a minimal reproducible baseline**, not with the frontend or 3D visualization.
-    
