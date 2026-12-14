@@ -298,17 +298,12 @@ def build_logistic_pipeline(X):
     )
 
 
-def build_xgboost_pipeline(X, y):
-
+def build_xgboost_pipeline(X, y=None):
+    """Build preprocessing + XGBoost pipeline with unweighted log-loss."""
     preprocessor = build_preprocessor(X)
 
-    class_counts = y.value_counts()
-
-    # Computed from the training fold only.
-    # scale_pos_weight = (
-    #     class_counts[0] / class_counts[1]
-    #)
-
+    # Keep scale_pos_weight=1.0 so binary:logistic targets true prevalence
+    # without class-weight log-odds distortion or inner-CV Platt variance.
     model = XGBClassifier(
         n_estimators=300,
         max_depth=3,
@@ -317,7 +312,7 @@ def build_xgboost_pipeline(X, y):
         colsample_bytree=0.8,
         objective="binary:logistic",
         eval_metric="logloss",
-        # scale_pos_weight=scale_pos_weight,
+        scale_pos_weight=1.0,
         random_state=RANDOM_STATE,
         n_jobs=-1,
     )
@@ -502,6 +497,13 @@ def bootstrap_confidence_intervals(
     n_iterations=2000,
     random_state=42,
 ):
+    """Compute patient-level percentile bootstrap CIs on fixed OOF predictions.
+
+    Note on statistical scope: resamples unique patients with replacement from
+    precomputed aggregated OOF predictions. These 95% CIs capture test-set
+    sampling variance conditioned on fixed OOF predictions, not model refitting
+    variance across training folds.
+    """
 
     rng = np.random.default_rng(
         random_state
@@ -668,7 +670,6 @@ def evaluate_model(
 
             model = build_xgboost_pipeline(
                 X_train,
-                y_train,
             )
 
         model.fit(
@@ -803,6 +804,8 @@ def evaluate_model(
         )
     )
 
+    # Conditioned on fixed aggregated OOF predictions: captures test-set
+    # sampling variance across patients, not cross-validation refitting variance.
     bootstrap_data = (
         bootstrap_confidence_intervals(
             aggregated["y_true"].values,
@@ -915,6 +918,10 @@ def print_results(
 
     print(
         "BOOTSTRAP 95% CI — aggregated OOF analysis"
+    )
+    print(
+        "(Conditioned on fixed OOF predictions: "
+        "captures test-set sampling variance, not refitting variance)"
     )
 
     for _, row in bootstrap_data.iterrows():
