@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { RiskTier } from '../types/api';
 
-const LOW_COLOR = new THREE.Color('#10b981'); // emerald-500
-const MODERATE_COLOR = new THREE.Color('#f59e0b'); // amber-500
-const HIGH_COLOR = new THREE.Color('#ef4444'); // red-500
+const LOW_COLOR = new THREE.Color('#2dd47e'); // Mint Emerald
+const MODERATE_COLOR = new THREE.Color('#f4c41f'); // Marigold Amber
+const HIGH_COLOR = new THREE.Color('#ff4d24'); // Vermilion Coral
 
 export function interpolateRiskColor(probability: number): THREE.Color {
   const p = Math.min(1, Math.max(0, probability));
@@ -26,23 +26,23 @@ export function getRiskColorHex(probability: number): string {
 export function getRiskTierBadgeClasses(tier: RiskTier): string {
   switch (tier) {
     case 'high':
-      return 'border-red-500/40 bg-red-500/15 text-red-300';
+      return 'border-[#ff4d24]/35 bg-[#ff4d24]/15 text-[#ff7959]';
     case 'moderate':
-      return 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+      return 'border-[#f4c41f]/35 bg-[#f4c41f]/15 text-[#f7d44c]';
     case 'low':
     default:
-      return 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
+      return 'border-[#2dd47e]/35 bg-[#2dd47e]/15 text-[#4ade95]';
   }
 }
 
 export function getRiskBarHex(tier: RiskTier): string {
   switch (tier) {
     case 'high':
-      return '#ef4444';
+      return '#ff4d24';
     case 'moderate':
-      return '#f59e0b';
+      return '#f4c41f';
     case 'low':
     default:
-      return '#10b981';
+      return '#2dd47e';
   }
 }

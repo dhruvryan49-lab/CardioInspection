@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, HeartPulse, RefreshCw, Server } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
 import { ApiError, fetchHealth, fetchSchema, predictRisk } from './api/client';
 import { DisclaimerBanner } from './components/DisclaimerBanner';
 import { HeartViewer } from './components/HeartViewer';
-import { PatientInputPanel, type PresetKind } from './components/PatientInputPanel';
+import {
+  isFeatureModified,
+  PatientInputPanel,
+  type PresetKind,
+} from './components/PatientInputPanel';
 import { RiskSummaryCards } from './components/RiskSummaryCards';
 import { ShapChart } from './components/ShapChart';
+import { FluxCanvas } from './components/ui/FluxCanvas';
 import {
   buildDefaultPatient,
   HIGH_RISK_OVERRIDES,
@@ -25,21 +30,34 @@ export default function App() {
   const [schema, setSchema] = useState<SchemaResponse | null>(null);
   const [formValues, setFormValues] = useState<PatientPayload>({});
   const [prediction, setPrediction] = useState<PredictResponse | null>(null);
+  const [medianBaselinePrediction, setMedianBaselinePrediction] =
+    useState<PredictResponse | null>(null);
   const [selectedTarget, setSelectedTarget] = useState<TargetName>('Cath');
+  const [selectionNonce, setSelectionNonce] = useState(0);
+  const [presetRevision, setPresetRevision] = useState(0);
   const [activePreset, setActivePreset] = useState<PresetKind>('median');
   const [isDirty, setIsDirty] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [fluxResetNonce, setFluxResetNonce] = useState(0);
 
   const [isBootstrapping, setIsBootstrapping] = useState(true);
   const [isPredicting, setIsPredicting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const runPrediction = useCallback(
-    async (payload: PatientPayload, activeSchema: SchemaResponse) => {
+    async (
+      payload: PatientPayload,
+      activeSchema: SchemaResponse,
+      options?: { cacheAsMedian?: boolean },
+    ) => {
       setIsPredicting(true);
       setErrorMessage(null);
       try {
         const result = await predictRisk(payload, activeSchema.feature_names);
         setPrediction(result);
+        if (options?.cacheAsMedian) {
+          setMedianBaselinePrediction(result);
+        }
         setIsDirty(false);
       } catch (err) {
         const msg =
@@ -66,8 +84,9 @@ export default function App() {
       const defaults = buildDefaultPatient(schemaRes);
       setFormValues(defaults);
       setActivePreset('median');
+      setPresetRevision((r) => r + 1);
       setIsBootstrapping(false);
-      await runPrediction(defaults, schemaRes);
+      await runPrediction(defaults, schemaRes, { cacheAsMedian: true });
     } catch (err) {
       const msg =
         err instanceof Error
@@ -84,7 +103,29 @@ export default function App() {
     void bootstrapApp();
   }, [bootstrapApp]);
 
+  // Allow Escape key to close the Slide-Over Clinical Profile Drawer
+  useEffect(() => {
+    if (!drawerOpen) {
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [drawerOpen]);
+
+  const handleSelectTarget = useCallback((target: TargetName) => {
+    setSelectedTarget(target);
+    setSelectionNonce((n) => n + 1);
+  }, []);
+
   const handleChangeFeature = (name: string, value: PatientFeatureValue) => {
+    if (formValues[name] === value) {
+      return;
+    }
     setFormValues((prev) => ({ ...prev, [name]: value }));
     setActivePreset('custom');
     setIsDirty(true);
@@ -104,8 +145,9 @@ export default function App() {
 
     setFormValues(nextValues);
     setActivePreset(preset);
+    setPresetRevision((r) => r + 1);
     setIsDirty(true);
-    void runPrediction(nextValues, schema);
+    void runPrediction(nextValues, schema, { cacheAsMedian: preset === 'median' });
   };
 
   const handleSubmit = () => {
@@ -115,69 +157,98 @@ export default function App() {
     void runPrediction(formValues, schema);
   };
 
+  const modifiedCount = useMemo(() => {
+    if (!schema) {
+      return 0;
+    }
+    let count = 0;
+    for (const name of schema.feature_names) {
+      if (isFeatureModified(schema.features[name], formValues[name])) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [schema, formValues]);
+
   const heartRateBpm =
     typeof formValues.PR === 'number' && Number.isFinite(formValues.PR)
       ? formValues.PR
       : 70;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#060a13] text-slate-100">
-      {/* Top Navbar */}
-      <header className="border-b border-slate-800/90 bg-slate-950/90 px-4 py-3 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/15 text-sky-400">
-              <HeartPulse className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-50">
-                CardioInspection
-              </h1>
-              <p className="text-[11px] text-slate-400">
-                CAD &amp; Vessel-Specific Coronary Risk Visualization + SHAP Explainability
-              </p>
-            </div>
+    <div className="relative flex min-h-screen flex-col bg-[#050506] text-neutral-100">
+      {/* Interactive GLSL Flux Contour Background (Ref Image 1) */}
+      <FluxCanvas resetNonce={fluxResetNonce} />
+
+      {/* Minimal Floating Top Controls (zero SaaS dashboard chrome) */}
+      <header className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <span className="text-base font-medium tracking-tight text-white">
+            CardioInspection
+          </span>
+          {!health && !isBootstrapping && (
+            <button
+              type="button"
+              onClick={() => void bootstrapApp()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#141416]/85 px-3 py-1 text-xs text-neutral-200 backdrop-blur-md transition hover:border-white/35"
+            >
+              <RefreshCw className="h-3 w-3" />
+              Reconnect
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="inline-flex items-center rounded-full border border-white/[0.08] bg-[#111112]/85 p-1 backdrop-blur-md">
+            {(
+              [
+                { id: 'median', label: 'Median' },
+                { id: 'low', label: 'Low Risk' },
+                { id: 'high', label: 'High Risk' },
+              ] as const
+            ).map((preset) => {
+              const active = activePreset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleApplyPreset(preset.id)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                    active
+                      ? 'bg-white text-zinc-950'
+                      : 'text-neutral-400 hover:text-neutral-100'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex items-center gap-2">
-            {health ? (
-              <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-200">
-                <Server className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="font-medium uppercase">{health.model_type}</span>
-                <span className="text-emerald-400/70">&bull;</span>
-                <span className="tabular-nums">{health.n_features} features</span>
-                <span className="text-emerald-400/70">&bull;</span>
-                <span>{health.targets.join(' / ')}</span>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void bootstrapApp()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Reconnect API
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={() => setFluxResetNonce((n) => n + 1)}
+            title="Re-seed interactive Flux contour field"
+            aria-label="Reset interactive background"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#141416]/85 text-neutral-300 backdrop-blur-md transition hover:border-white/25 hover:text-white"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
         </div>
       </header>
 
-      {/* Persistent Clinical Safety Disclaimer */}
-      <DisclaimerBanner disclaimer={prediction?.disclaimer} />
-
       {/* Error Alert Banner */}
       {errorMessage && (
-        <div className="mx-auto mt-3 w-full max-w-[1600px] px-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-2.5 text-xs text-red-200">
+        <div className="relative z-10 mx-auto mt-2 w-full max-w-[1440px] px-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#ff4d24]/40 bg-[#ff4d24]/10 px-4 py-2.5 text-xs text-neutral-100 backdrop-blur-md">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#ff4d24]" />
               <span>{errorMessage}</span>
             </div>
             <button
               type="button"
               onClick={() => void bootstrapApp()}
-              className="rounded border border-red-400/40 bg-red-500/20 px-2.5 py-1 text-[11px] font-semibold text-red-100 hover:bg-red-500/30"
+              className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-zinc-950 transition hover:bg-neutral-200"
             >
               Retry
             </button>
@@ -185,62 +256,89 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Workspace Grid */}
-      <main className="mx-auto w-full max-w-[1600px] flex-1 p-4">
+      {/* Main Spatial Bento Workspace */}
+      <main className="relative z-10 mx-auto w-full max-w-[1440px] flex-1 px-4 py-4 sm:px-6">
         {isBootstrapping || !schema ? (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="h-[540px] animate-pulse rounded-xl border border-slate-800 bg-slate-900/50 lg:col-span-4 xl:col-span-3" />
-            <div className="h-[540px] animate-pulse rounded-xl border border-slate-800 bg-slate-900/50 lg:col-span-8 xl:col-span-5" />
-            <div className="h-[540px] animate-pulse rounded-xl border border-slate-800 bg-slate-900/50 lg:col-span-12 xl:col-span-4" />
+            <div className="h-[560px] animate-pulse rounded-[24px] border border-white/[0.06] bg-[#111112]/80 lg:col-span-5 lg:h-[790px]" />
+            <div className="flex flex-col gap-4 lg:col-span-7">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="h-[310px] animate-pulse rounded-[22px] border border-white/[0.06] bg-[#111112]/80" />
+                <div className="h-[310px] animate-pulse rounded-[22px] border border-white/[0.06] bg-[#111112]/80" />
+              </div>
+              <div className="h-[460px] animate-pulse rounded-[22px] border border-white/[0.06] bg-[#111112]/80" />
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-            {/* Left Sidebar: 54-Feature Patient Form */}
-            <section className="lg:col-span-4 xl:col-span-3">
-              <PatientInputPanel
-                schema={schema}
-                values={formValues}
-                onChangeFeature={handleChangeFeature}
-                onApplyPreset={handleApplyPreset}
-                onSubmit={handleSubmit}
-                isPredicting={isPredicting}
+          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+            {/* Left Hero Bento Card: Interactive 3D Heart + Pure-White Profile CTA */}
+            <section className="lg:col-span-5">
+              <HeartViewer
+                prediction={prediction}
+                selectedTarget={selectedTarget}
+                onSelectTarget={handleSelectTarget}
+                heartRateBpm={heartRateBpm}
+                selectionNonce={selectionNonce}
+                onOpenProfileDrawer={() => setDrawerOpen(true)}
+                modifiedCount={modifiedCount}
                 isDirty={isDirty}
-                activePreset={activePreset}
+                isPredicting={isPredicting}
+                onAnalyze={handleSubmit}
               />
             </section>
 
-            {/* Center & Right Clinical Dashboard */}
-            <section className="space-y-4 lg:col-span-8 xl:col-span-9">
+            {/* Right Bento Grid: Concentric Gauge, Coral Deviation & SHAP Capsule Chart */}
+            <section className="flex flex-col gap-4 lg:col-span-7">
               <RiskSummaryCards
+                prediction={prediction}
+                baselinePrediction={medianBaselinePrediction}
+                schema={schema}
+                selectedTarget={selectedTarget}
+                onSelectTarget={handleSelectTarget}
+              />
+
+              <ShapChart
                 prediction={prediction}
                 schema={schema}
                 selectedTarget={selectedTarget}
-                onSelectTarget={setSelectedTarget}
+                onSelectTarget={handleSelectTarget}
               />
-
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-                <div className="xl:col-span-7">
-                  <HeartViewer
-                    prediction={prediction}
-                    selectedTarget={selectedTarget}
-                    onSelectTarget={setSelectedTarget}
-                    heartRateBpm={heartRateBpm}
-                  />
-                </div>
-
-                <div className="xl:col-span-5">
-                  <ShapChart
-                    prediction={prediction}
-                    schema={schema}
-                    selectedTarget={selectedTarget}
-                    onSelectTarget={setSelectedTarget}
-                  />
-                </div>
-              </div>
             </section>
           </div>
         )}
       </main>
+
+      {/* Slide-Over Clinical Profile Drawer (54 Schema Features) */}
+      {schema && drawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-start"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Patient Clinical Profile"
+        >
+          <div
+            onClick={() => setDrawerOpen(false)}
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
+          />
+          <aside className="relative z-10 h-full w-full max-w-[540px] border-r border-white/[0.08] bg-[#0e0e10] shadow-2xl">
+            <PatientInputPanel
+              schema={schema}
+              values={formValues}
+              onChangeFeature={handleChangeFeature}
+              onApplyPreset={handleApplyPreset}
+              onSubmit={handleSubmit}
+              onClose={() => setDrawerOpen(false)}
+              isPredicting={isPredicting}
+              isDirty={isDirty}
+              activePreset={activePreset}
+              presetRevision={presetRevision}
+            />
+          </aside>
+        </div>
+      )}
+
+      {/* Unobtrusive Clinical Safety Footer */}
+      <DisclaimerBanner disclaimer={prediction?.disclaimer} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { createLeftMainCurve, createMyocardiumGeometry } from './coronaryGeometr
 
 interface ProceduralHeartProps {
   pulseEnabled: boolean;
+  xrayMode?: boolean;
   bpm: number;
   onSelectOverall: () => void;
   children?: ReactNode;
@@ -18,6 +19,7 @@ interface ProceduralHeartProps {
  */
 export function ProceduralHeart({
   pulseEnabled,
+  xrayMode = false,
   bpm,
   onSelectOverall,
   children,
@@ -99,19 +101,36 @@ export function ProceduralHeart({
           metalness={0.05}
           clearcoat={0.28}
           clearcoatRoughness={0.45}
+          transparent={xrayMode}
+          opacity={xrayMode ? 0.24 : 1}
+          depthWrite={!xrayMode}
         />
       </mesh>
 
       {/* Left Atrium / Auricle accent */}
       <mesh position={[0.42, 0.68, -0.12]} scale={[0.46, 0.38, 0.44]}>
         <sphereGeometry args={[1, 24, 18]} />
-        <meshPhysicalMaterial color="#341623" roughness={0.54} clearcoat={0.2} />
+        <meshPhysicalMaterial
+          color="#341623"
+          roughness={0.54}
+          clearcoat={0.2}
+          transparent={xrayMode}
+          opacity={xrayMode ? 0.24 : 1}
+          depthWrite={!xrayMode}
+        />
       </mesh>
 
       {/* Right Atrium accent */}
       <mesh position={[-0.48, 0.56, 0.04]} scale={[0.48, 0.42, 0.44]}>
         <sphereGeometry args={[1, 24, 18]} />
-        <meshPhysicalMaterial color="#2a1624" roughness={0.54} clearcoat={0.2} />
+        <meshPhysicalMaterial
+          color="#2a1624"
+          roughness={0.54}
+          clearcoat={0.2}
+          transparent={xrayMode}
+          opacity={xrayMode ? 0.24 : 1}
+          depthWrite={!xrayMode}
+        />
       </mesh>
 
       {/* Ascending Aorta */}
@@ -121,6 +140,9 @@ export function ProceduralHeart({
           roughness={0.45}
           metalness={0.05}
           clearcoat={0.25}
+          transparent={xrayMode}
+          opacity={xrayMode ? 0.24 : 1}
+          depthWrite={!xrayMode}
         />
       </mesh>
 
@@ -131,6 +153,9 @@ export function ProceduralHeart({
           roughness={0.5}
           metalness={0.05}
           clearcoat={0.2}
+          transparent={xrayMode}
+          opacity={xrayMode ? 0.24 : 1}
+          depthWrite={!xrayMode}
         />
       </mesh>
 
@@ -140,6 +165,9 @@ export function ProceduralHeart({
           color="#1e2d42"
           roughness={0.55}
           metalness={0.04}
+          transparent={xrayMode}
+          opacity={xrayMode ? 0.24 : 1}
+          depthWrite={!xrayMode}
         />
       </mesh>
 

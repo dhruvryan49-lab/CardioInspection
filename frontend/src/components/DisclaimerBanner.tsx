@@ -1,5 +1,3 @@
-import { ShieldAlert } from 'lucide-react';
-
 interface DisclaimerBannerProps {
   disclaimer?: string;
 }
@@ -12,18 +10,15 @@ const DEFAULT_DISCLAIMER =
 
 export function DisclaimerBanner({ disclaimer }: DisclaimerBannerProps) {
   return (
-    <div
-      role="status"
+    <footer
+      role="contentinfo"
       aria-label="Clinical Safety Disclaimer"
-      className="border-b border-amber-500/30 bg-amber-950/35 px-4 py-2 text-xs text-amber-100/95"
+      className="relative z-10 border-t border-white/[0.06] bg-[#060607]/85 px-4 py-3 text-[11px] text-neutral-500 backdrop-blur-sm"
     >
-      <div className="mx-auto flex max-w-[1600px] items-start gap-2.5 sm:items-center">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400 sm:mt-0" />
-        <p className="leading-relaxed">
-          <span className="font-semibold text-amber-300">Clinical Safety Notice: </span>
-          {disclaimer || DEFAULT_DISCLAIMER}
-        </p>
+      <div className="mx-auto max-w-[1440px] leading-relaxed">
+        <span className="font-medium text-neutral-400">Clinical Notice: </span>
+        {disclaimer || DEFAULT_DISCLAIMER}
       </div>
-    </div>
+    </footer>
   );
 }

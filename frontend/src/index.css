@@ -7,8 +7,8 @@
 
   body {
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #060a13;
-    color: #f1f5f9;
+    background-color: #050506;
+    color: #f4f4f5;
   }
 }
 
@@ -16,21 +16,42 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle dark clinical scrollbars */
+/* Signature diagonal white-hatched stripe motif from the Bento reference visuals */
+.cardio-hatched-bg {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.34) 0px,
+    rgba(255, 255, 255, 0.34) 2px,
+    transparent 2px,
+    transparent 6px
+  );
+}
+
+.cardio-hatched-subtle {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.16) 0px,
+    rgba(255, 255, 255, 0.16) 1.5px,
+    transparent 1.5px,
+    transparent 6px
+  );
+}
+
+/* Subtle matte neutral scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b1120;
+  background: #0a0a0c;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #27272a;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #3f3f46;
 }

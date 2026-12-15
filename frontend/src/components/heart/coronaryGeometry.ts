@@ -156,7 +156,7 @@ export function createCoronaryBundles(): Record<VesselName, VesselCurveBundle> {
       territoryNote: 'Anterior wall & interventricular septum',
       mainCurve: new THREE.CatmullRomCurve3(ladMainPts),
       branchCurves: [ladDiag1, ladDiag2],
-      labelAnchor: epicardialPoint(0.24, -0.1, 0.16),
+      labelAnchor: epicardialPoint(0.2, -0.26, 0.16),
       cameraPosition: [0.55, 0.12, 5.2],
     },
     LCX: {
@@ -165,7 +165,7 @@ export function createCoronaryBundles(): Record<VesselName, VesselCurveBundle> {
       territoryNote: 'Lateral & posterolateral LV wall',
       mainCurve: new THREE.CatmullRomCurve3(lcxMainPts),
       branchCurves: [lcxOm1, lcxOm2],
-      labelAnchor: epicardialPoint(1.36, 0.22, 0.16),
+      labelAnchor: epicardialPoint(1.26, 0.28, 0.2),
       cameraPosition: [4.25, 0.28, 2.75],
     },
     RCA: {
