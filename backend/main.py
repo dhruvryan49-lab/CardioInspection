@@ -18,10 +18,17 @@ from backend.schemas import (
     PredictResponse,
 )
 
-ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://localhost:3000",
-]
+DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+
+
+def _parse_cors_origins(raw_origins: str) -> list[str]:
+    """Parse comma-separated CORS origins from environment configuration."""
+    return [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+
+
+ALLOWED_ORIGINS = _parse_cors_origins(
+    os.environ.get("CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
+)
 
 
 @asynccontextmanager
