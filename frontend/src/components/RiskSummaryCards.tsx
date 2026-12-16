@@ -82,10 +82,11 @@ export function RiskSummaryCards({
   const activeBaseline = getPredictionForTarget(baselinePrediction, selectedTarget);
   const activeProb = activePred?.probability ?? 0;
   const baselineProb = activeBaseline?.probability ?? activeProb;
-  const deltaPct = (activeProb - baselineProb) * 100;
-  const absDelta = Math.abs(deltaPct);
-  const isHigherRisk = deltaPct >= 0.05;
-  const isLowerRisk = deltaPct <= -0.05;
+  const deltaPp = (activeProb - baselineProb) * 100;
+  const absDeltaPp = Math.abs(deltaPp);
+  const isHigherRisk = deltaPp >= 0.05;
+  const isLowerRisk = deltaPp <= -0.05;
+  const isZeroDelta = !isHigherRisk && !isLowerRisk;
 
   const positiveLabel =
     selectedTarget === 'Cath'
@@ -131,12 +132,18 @@ export function RiskSummaryCards({
     .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.yMedian.toFixed(1)}`)
     .join(' ');
 
+  const curvesIdentical = Boolean(
+    activePred &&
+      baselinePrediction &&
+      chartPoints.every((pt) => Math.abs(pt.p - pt.b) < 0.0005),
+  );
+
   const activePoint =
     chartPoints.find((pt) => pt.target === selectedTarget) ?? chartPoints[0];
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      {/* Card 1: Coronary Health Concentric Multi-Ring Gauge (Ref Images 2 & 4) */}
+      {/* Card 1: Overall CAD Probability Concentric Multi-Ring Gauge */}
       <SpotlightCard
         spotlightColor={
           cobaltFocused ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.07)'
@@ -150,11 +157,11 @@ export function RiskSummaryCards({
         <div className="flex items-start justify-between gap-2">
           <div>
             <p
-              className={`text-[13px] font-medium ${
-                cobaltFocused ? 'text-blue-100/90' : 'text-neutral-400'
+              className={`text-sm font-medium ${
+                cobaltFocused ? 'text-blue-50' : 'text-neutral-300'
               }`}
             >
-              Coronary Health
+              Overall CAD Probability
             </p>
             <div className="mt-1.5 flex items-baseline gap-2.5">
               {overallPred ? (
@@ -162,14 +169,14 @@ export function RiskSummaryCards({
                   value={overallPct}
                   decimals={1}
                   suffix="%"
-                  className="text-4xl font-light tracking-tight text-white"
+                  className="text-[40px] font-normal tracking-tight text-white"
                 />
               ) : (
-                <span className="tabular-nums text-4xl font-light text-white">—</span>
+                <span className="tabular-nums text-[40px] font-normal text-white">—</span>
               )}
               {overallPred && (
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     cobaltFocused
                       ? 'bg-white/15 text-white'
                       : overallPred.risk_tier === 'high'
@@ -301,7 +308,7 @@ export function RiskSummaryCards({
                   }`}
                 >
                   <span
-                    className={`w-10 text-xs font-medium ${
+                    className={`w-11 text-[13px] font-medium ${
                       isSelected ? 'text-white' : cobaltFocused ? 'text-blue-50' : 'text-neutral-300'
                     }`}
                   >
@@ -318,7 +325,7 @@ export function RiskSummaryCards({
                       backgroundColor: cobaltFocused ? '#ffffff' : getRiskBarHex(tier),
                     }}
                   />
-                  <span className="tabular-nums w-12 text-right text-xs font-medium text-white">
+                  <span className="tabular-nums w-14 text-right text-[13px] font-medium text-white">
                     {pct}
                   </span>
                 </button>
@@ -328,7 +335,7 @@ export function RiskSummaryCards({
         </div>
       </SpotlightCard>
 
-      {/* Card 2: Territory Deviation + Vibrant Coral Trajectory Subcard (Ref Image 2) */}
+      {/* Card 2: Territory Deviation + Comparative Trajectory Subcard */}
       <SpotlightCard
         spotlightColor="rgba(255, 77, 36, 0.14)"
         className="flex flex-col justify-between rounded-[22px] border border-white/[0.07] bg-[#111112]/92 p-5 text-neutral-100 shadow-[0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-md"
@@ -336,7 +343,7 @@ export function RiskSummaryCards({
         <div>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[13px] font-medium text-neutral-400">
+              <p className="text-sm font-medium text-neutral-300">
                 Territory Deviation &middot; {TARGET_SHORT_LABELS[selectedTarget]}
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
@@ -345,68 +352,88 @@ export function RiskSummaryCards({
                     value={activeProb * 100}
                     decimals={1}
                     suffix="%"
-                    className="text-4xl font-light tracking-tight text-white"
+                    className="text-[40px] font-normal tracking-tight text-white"
                   />
                 ) : (
-                  <span className="tabular-nums text-4xl font-light text-white">—</span>
+                  <span className="tabular-nums text-[40px] font-normal text-white">—</span>
                 )}
 
                 {activePred && baselinePrediction && (
                   <span
-                    className={`tabular-nums inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    title="Percentage-point (pp) difference between the live patient prediction and the frozen cohort median baseline"
+                    className={`tabular-nums inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                       isLowerRisk
                         ? 'bg-[#2dd47e] text-emerald-950'
                         : isHigherRisk
                           ? 'bg-[#ff4d24] text-white'
-                          : 'bg-white/10 text-neutral-300'
+                          : 'bg-white/15 text-neutral-100'
                     }`}
                   >
                     {isLowerRisk ? (
-                      <ArrowDownRight className="h-3 w-3" />
-                    ) : (
-                      <ArrowUpRight className="h-3 w-3" />
-                    )}
-                    {deltaPct >= 0.05 ? '+' : ''}
-                    {deltaPct.toFixed(1)}%
+                      <ArrowDownRight className="h-3.5 w-3.5" />
+                    ) : isHigherRisk ? (
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    ) : null}
+                    {isZeroDelta
+                      ? '0.0 pp'
+                      : `${deltaPp > 0 ? '+' : ''}${deltaPp.toFixed(1)} pp`}
                   </span>
                 )}
               </div>
             </div>
 
-            <span className="rounded-full border border-white/10 bg-[#18181b] px-3 py-1 text-[11px] font-medium text-neutral-300">
+            <span className="rounded-full border border-white/15 bg-[#18181b] px-3 py-1 text-xs font-medium text-neutral-200">
               {activeClassText}
             </span>
           </div>
 
-          <p className="mt-2.5 text-[12px] leading-relaxed text-neutral-400">
-            {TARGET_DESCRIPTIONS[selectedTarget]} risk is{' '}
-            <span className="font-semibold text-white">
-              {absDelta < 0.05
-                ? 'aligned with'
-                : `${absDelta.toFixed(1)}% ${isHigherRisk ? 'above' : 'below'}`}
-            </span>{' '}
-            the median cohort profile.
+          <p className="mt-2.5 text-[13px] leading-relaxed text-neutral-300">
+            {isZeroDelta ? (
+              curvesIdentical ? (
+                <span className="font-medium text-neutral-100">
+                  Matches baseline profile (0.0 pp deviation).
+                </span>
+              ) : (
+                <>
+                  Matches baseline for {TARGET_SHORT_LABELS[selectedTarget]}{' '}
+                  <span className="font-medium text-neutral-100">(0.0 pp deviation)</span>.
+                </>
+              )
+            ) : (
+              <>
+                {TARGET_DESCRIPTIONS[selectedTarget]} risk is{' '}
+                <span className="font-semibold text-white">
+                  {absDeltaPp.toFixed(1)} pp {isHigherRisk ? 'above' : 'below'}
+                </span>{' '}
+                the frozen cohort median baseline.
+              </>
+            )}
           </p>
         </div>
 
-        {/* Vibrant Coral Subcard matching "Performance Deviation" in Image 2 */}
+        {/* Coral Comparative Trajectory Subcard */}
         <div className="mt-4 overflow-hidden rounded-[16px] bg-[#ff4d24] p-3.5 text-white shadow-inner">
-          <div className="mb-1 flex items-center justify-end gap-3 text-[10px] font-medium text-white/90">
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-[2px] bg-[#fde047]" />
-              Median
+          <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-medium text-white">
+            <span className="text-white/90">
+              {curvesIdentical ? 'Baseline = Patient' : ''}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-[2px] bg-white" />
-              Patient
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-[2px] bg-[#fde047]" />
+                Cohort Baseline
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-[2px] bg-white" />
+                Patient
+              </span>
+            </div>
           </div>
 
           <svg
             viewBox={`0 0 ${chartW} ${chartH}`}
             className="w-full overflow-visible"
             role="img"
-            aria-label="Territory risk comparison against cohort median"
+            aria-label="Territory risk comparison against frozen cohort median baseline"
           >
             <defs>
               <pattern
@@ -431,12 +458,13 @@ export function RiskSummaryCards({
             {/* Hatched area under patient posterior curve */}
             <path d={patientAreaPath} fill="url(#coral-hatch)" />
 
-            {/* Cohort median curve in warm marigold yellow */}
+            {/* Frozen cohort median curve in warm marigold yellow */}
             <path
               d={medianLinePath}
               fill="none"
               stroke="#fde047"
               strokeWidth="2"
+              strokeDasharray={curvesIdentical ? '4 3' : undefined}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -497,12 +525,13 @@ export function RiskSummaryCards({
                   />
                   <text
                     x={pt.x}
-                    y={chartH - 4}
+                    y={chartH - 3}
                     textAnchor="middle"
                     fill="#ffffff"
-                    fillOpacity={isCurrent ? '1' : '0.78'}
-                    fontSize="10"
+                    fillOpacity={isCurrent ? '1' : '0.82'}
+                    fontSize="11"
                     fontWeight={isCurrent ? '700' : '500'}
+                    style={{ fontFamily: 'inherit' }}
                   >
                     {TARGET_SHORT_LABELS[pt.target]}
                   </text>
@@ -510,7 +539,7 @@ export function RiskSummaryCards({
               );
             })}
 
-            {/* Dark pill callout over selected point (like -20.75% in Ref Image 2) */}
+            {/* Dark pill callout over selected point */}
             {activePred && (
               <g
                 transform={`translate(${Math.min(
@@ -520,20 +549,21 @@ export function RiskSummaryCards({
                 className="pointer-events-none"
               >
                 <rect
-                  x="-26"
-                  y="-10"
-                  width="52"
-                  height="18"
-                  rx="9"
+                  x="-29"
+                  y="-11"
+                  width="58"
+                  height="20"
+                  rx="10"
                   fill="#09090b"
                 />
                 <text
                   x="0"
-                  y="2.5"
+                  y="3"
                   textAnchor="middle"
                   fill="#ffffff"
-                  fontSize="9.5"
+                  fontSize="11"
                   fontWeight="600"
+                  style={{ fontFamily: 'inherit' }}
                 >
                   {(activePoint.p * 100).toFixed(1)}%
                 </text>

@@ -13,10 +13,10 @@ export function DisclaimerBanner({ disclaimer }: DisclaimerBannerProps) {
     <footer
       role="contentinfo"
       aria-label="Clinical Safety Disclaimer"
-      className="relative z-10 border-t border-white/[0.06] bg-[#060607]/85 px-4 py-3 text-[11px] text-neutral-500 backdrop-blur-sm"
+      className="relative z-10 border-t border-white/[0.06] bg-[#060607]/85 px-4 py-3 text-xs text-neutral-400 backdrop-blur-sm"
     >
       <div className="mx-auto max-w-[1440px] leading-relaxed">
-        <span className="font-medium text-neutral-400">Clinical Notice: </span>
+        <span className="font-medium text-neutral-200">Clinical Notice: </span>
         {disclaimer || DEFAULT_DISCLAIMER}
       </div>
     </footer>

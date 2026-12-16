@@ -5,7 +5,10 @@ import type {
   SchemaResponse,
 } from '../types/api';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
+const API_BASE = (
+  rawApiBase && rawApiBase.length > 0 ? rawApiBase : 'http://127.0.0.1:8000'
+).replace(/\/+$/, '');
 
 const EXCLUDED_LEAKAGE_FIELDS = new Set([
   'Cath',

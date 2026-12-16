@@ -119,8 +119,8 @@ function FeatureControl({
     return (
       <div className="space-y-1.5 rounded-2xl border border-white/[0.06] bg-[#161618] p-3">
         <div className="flex items-center justify-between gap-2">
-          <label className="text-xs font-medium text-neutral-200">{label}</label>
-          <span className="text-[10px] text-neutral-500">{name}</span>
+          <label className="text-[13px] font-medium text-neutral-200">{label}</label>
+          <span className="text-[11px] text-neutral-500">{name}</span>
         </div>
         <div className="grid grid-flow-col auto-cols-fr gap-1">
           {spec.categories.map((cat) => {
@@ -130,7 +130,7 @@ function FeatureControl({
                 key={cat}
                 type="button"
                 onClick={() => onChange(cat)}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
                   active
                     ? 'border-white bg-white text-zinc-950'
                     : 'border-white/[0.08] bg-[#1c1c1f] text-neutral-400 hover:border-white/20 hover:text-neutral-100'
@@ -154,14 +154,14 @@ function FeatureControl({
     return (
       <div className="space-y-1.5 rounded-2xl border border-white/[0.06] bg-[#161618] p-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-neutral-200">{label}</span>
-          <span className="text-[10px] text-neutral-500">{name}</span>
+          <span className="text-[13px] font-medium text-neutral-200">{label}</span>
+          <span className="text-[11px] text-neutral-500">{name}</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={() => onChange(0)}
-            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+            className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
               !isOne
                 ? 'border-white bg-white text-zinc-950'
                 : 'border-white/[0.08] bg-[#1c1c1f] text-neutral-400 hover:border-white/20 hover:text-neutral-100'
@@ -172,7 +172,7 @@ function FeatureControl({
           <button
             type="button"
             onClick={() => onChange(1)}
-            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+            className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
               isOne
                 ? 'border-white bg-white text-zinc-950'
                 : 'border-white/[0.08] bg-[#1c1c1f] text-neutral-400 hover:border-white/20 hover:text-neutral-100'
@@ -193,8 +193,8 @@ function FeatureControl({
     return (
       <div className="space-y-1.5 rounded-2xl border border-white/[0.06] bg-[#161618] p-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-neutral-200">{label}</span>
-          <span className="tabular-nums text-[10px] text-neutral-500">
+          <span className="text-[13px] font-medium text-neutral-200">{label}</span>
+          <span className="tabular-nums text-[11px] text-neutral-500">
             {spec.min}–{spec.max}
           </span>
         </div>
@@ -206,7 +206,7 @@ function FeatureControl({
                 key={stepVal}
                 type="button"
                 onClick={() => onChange(stepVal)}
-                className={`tabular-nums rounded-full border px-2 py-1 text-[11px] font-semibold transition ${
+                className={`tabular-nums rounded-full border px-2 py-1 text-xs font-semibold transition ${
                   active
                     ? 'border-white bg-white text-zinc-950'
                     : 'border-white/[0.08] bg-[#1c1c1f] text-neutral-400 hover:border-white/20 hover:text-neutral-100'
@@ -218,7 +218,7 @@ function FeatureControl({
           })}
         </div>
         {hint?.clinicalNote && (
-          <p className="text-[10px] text-neutral-500">{hint.clinicalNote}</p>
+          <p className="text-[11px] text-neutral-500">{hint.clinicalNote}</p>
         )}
       </div>
     );
@@ -231,15 +231,15 @@ function FeatureControl({
   return (
     <div className="space-y-1.5 rounded-2xl border border-white/[0.06] bg-[#161618] p-3">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={`feat-${name}`} className="text-xs font-medium text-neutral-200">
+        <label htmlFor={`feat-${name}`} className="text-[13px] font-medium text-neutral-200">
           {label}
           {hint?.unit ? (
-            <span className="ml-1 text-[10px] font-normal text-neutral-400">
+            <span className="ml-1 text-[11px] font-normal text-neutral-400">
               ({hint.unit})
             </span>
           ) : null}
         </label>
-        <span className="tabular-nums text-[10px] text-neutral-500">
+        <span className="tabular-nums text-[11px] text-neutral-500">
           [{Number(spec.min.toFixed(1))}–{Number(spec.max.toFixed(1))}]
         </span>
       </div>
@@ -254,14 +254,14 @@ function FeatureControl({
         onBlur={() => {
           onDraftBlur?.();
         }}
-        className={`tabular-nums w-full rounded-xl border bg-[#0d0d0f] px-3 py-2 text-xs text-white outline-none transition focus:ring-2 ${
+        className={`tabular-nums w-full rounded-xl border bg-[#0d0d0f] px-3 py-2 text-[13px] text-white outline-none transition focus:ring-2 ${
           outOfRange
             ? 'border-[#f4c41f]/70 focus:border-[#f4c41f] focus:ring-[#f4c41f]/20'
             : 'border-white/[0.08] focus:border-white/40 focus:ring-white/10'
         }`}
       />
       {outOfRange && (
-        <p className="text-[10px] text-[#f7d44c]">
+        <p className="text-[11px] text-[#f7d44c]">
           Outside training range ({Number(spec.min.toFixed(1))}–{Number(spec.max.toFixed(1))});
           extrapolated output.
         </p>
@@ -395,10 +395,10 @@ export function PatientInputPanel({
       <div className="space-y-3 border-b border-white/[0.07] p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-medium tracking-tight text-white">
+            <h2 className="text-lg font-medium tracking-tight text-white">
               Patient Clinical Profile
             </h2>
-            <p className="mt-0.5 text-xs text-neutral-400">
+            <p className="mt-0.5 text-[13px] text-neutral-400">
               {schema.n_features} physiological parameters &middot; Edit or apply presets
             </p>
           </div>
@@ -519,12 +519,12 @@ export function PatientInputPanel({
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-neutral-100">{section.title}</span>
-                    <span className="tabular-nums rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] text-neutral-300">
+                    <span className="text-[13px] font-medium text-neutral-100">{section.title}</span>
+                    <span className="tabular-nums rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] text-neutral-300">
                       {matchingFeatures.length}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-neutral-500">{section.subtitle}</p>
+                  <p className="mt-0.5 text-xs text-neutral-500">{section.subtitle}</p>
                 </div>
                 {isOpen ? (
                   <ChevronDown className="h-4 w-4 shrink-0 text-neutral-400" />
@@ -570,7 +570,7 @@ export function PatientInputPanel({
         <button
           type="submit"
           disabled={isPredicting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-zinc-950 shadow-lg transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-zinc-950 shadow-lg transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPredicting ? (
             <>

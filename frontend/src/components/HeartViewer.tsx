@@ -414,12 +414,12 @@ export function HeartViewer({
 
       {/* Minimal Floating Top Controls */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 p-4">
-        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#141416]/85 px-3 py-1.5 text-xs text-neutral-300 backdrop-blur-md">
-          <span className="text-[12px] font-medium text-neutral-200">
+        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#141416]/85 px-3.5 py-1.5 text-[13px] text-neutral-300 backdrop-blur-md">
+          <span className="text-[13px] font-medium text-neutral-200">
             {TERRITORY_LABELS[selectedTarget]}
           </span>
           {usingFallbackMesh && (
-            <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-neutral-400">
+            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-neutral-400">
               Schematic
             </span>
           )}
@@ -430,7 +430,7 @@ export function HeartViewer({
             type="button"
             onClick={() => setPulseEnabled((v) => !v)}
             title="Toggle physiological heartbeat animation"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium backdrop-blur-md transition ${
               pulseEnabled
                 ? 'border-white/15 bg-[#1a1a1d]/90 text-white'
                 : 'border-white/[0.08] bg-[#141416]/75 text-neutral-400 hover:text-neutral-200'
@@ -557,7 +557,7 @@ export function HeartViewer({
                       : isHovered
                         ? 'border-white/40 bg-[#18181b]/95 text-white'
                         : isDimmed
-                          ? 'border-white/[0.06] bg-[#09090b]/55 text-neutral-500'
+                          ? 'border-white/[0.06] bg-[#09090b]/60 text-neutral-400'
                           : 'border-white/15 bg-[#09090b]/90 text-neutral-100 hover:border-white/35'
                   }`}
                 >
@@ -565,10 +565,10 @@ export function HeartViewer({
                     className="h-1.5 w-1.5 shrink-0 rounded-full"
                     style={{ backgroundColor: dotColor }}
                   />
-                  <span className="text-[11px] font-semibold tracking-tight">{vessel}</span>
+                  <span className="text-xs font-semibold tracking-tight">{vessel}</span>
                   {pred && (
                     <span
-                      className={`tabular-nums text-[10px] font-medium ${
+                      className={`tabular-nums text-[11px] font-medium ${
                         isSelected ? 'text-zinc-700' : 'text-neutral-300'
                       }`}
                     >
@@ -582,14 +582,14 @@ export function HeartViewer({
         )}
       </div>
 
-      {/* Clean Bottom Interaction Controls + Pure-White CTA Pill (matching Ref Image 5) */}
+      {/* Bottom Interaction Controls & Primary Patient Profile CTA */}
       <div className="relative z-20 flex flex-col items-center gap-3 px-4 pb-5 pt-2">
         {/* Compact Angle & X-Ray Pill Strip */}
         <div className="flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/[0.08] bg-[#141416]/85 p-1 backdrop-blur-md">
           <button
             type="button"
             onClick={() => handleCameraPreset('anterior')}
-            className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+            className={`rounded-full px-3.5 py-1 text-xs font-medium transition ${
               selectedTarget === 'Cath' || selectedTarget === 'LAD'
                 ? 'bg-white/15 text-white'
                 : 'text-neutral-400 hover:text-neutral-100'
@@ -600,7 +600,7 @@ export function HeartViewer({
           <button
             type="button"
             onClick={() => handleCameraPreset('LCX')}
-            className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+            className={`rounded-full px-3.5 py-1 text-xs font-medium transition ${
               selectedTarget === 'LCX'
                 ? 'bg-white/15 text-white'
                 : 'text-neutral-400 hover:text-neutral-100'
@@ -611,7 +611,7 @@ export function HeartViewer({
           <button
             type="button"
             onClick={() => handleCameraPreset('RCA')}
-            className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+            className={`rounded-full px-3.5 py-1 text-xs font-medium transition ${
               selectedTarget === 'RCA'
                 ? 'bg-white/15 text-white'
                 : 'text-neutral-400 hover:text-neutral-100'
@@ -624,7 +624,7 @@ export function HeartViewer({
             onClick={() => setXrayMode((v) => !v)}
             aria-pressed={xrayMode}
             title="Toggle translucent myocardium glass mode"
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium transition ${
+            className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-xs font-medium transition ${
               xrayMode
                 ? 'bg-white text-zinc-950'
                 : 'text-neutral-400 hover:text-neutral-100'
@@ -644,16 +644,16 @@ export function HeartViewer({
           </button>
         </div>
 
-        {/* Hero Pure-White CTA Pill (matching "AI analytics" pill in Ref Image 5) */}
+        {/* Primary Patient Profile Action Pill */}
         <div className="flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={onOpenProfileDrawer}
-            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-zinc-950 shadow-[0_10px_28px_rgba(255,255,255,0.16)] transition hover:scale-[1.02] hover:bg-neutral-100 active:scale-[0.99]"
+            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-zinc-950 shadow-[0_10px_28px_rgba(255,255,255,0.16)] transition hover:scale-[1.02] hover:bg-neutral-100 active:scale-[0.99]"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             <span>Patient Profile</span>
-            <span className="tabular-nums rounded-full bg-zinc-900/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-700">
+            <span className="tabular-nums rounded-full bg-zinc-900/10 px-2 py-0.5 text-[11px] font-semibold text-zinc-700">
               {modifiedCount > 0 ? `${modifiedCount} edited` : '54'}
             </span>
           </button>
@@ -663,7 +663,7 @@ export function HeartViewer({
               type="button"
               onClick={onAnalyze}
               disabled={isPredicting}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#ff4d24] px-4 py-2.5 text-xs font-semibold text-white shadow-lg transition hover:bg-[#ff5f3b] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#ff4d24] px-4 py-2.5 text-[13px] font-semibold text-white shadow-lg transition hover:bg-[#ff5f3b] disabled:opacity-60"
             >
               {isPredicting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

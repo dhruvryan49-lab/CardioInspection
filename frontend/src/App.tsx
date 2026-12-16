@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw, RotateCcw } from 'lucide-react';
 import { ApiError, fetchHealth, fetchSchema, predictRisk } from './api/client';
 import { DisclaimerBanner } from './components/DisclaimerBanner';
 import { HeartViewer } from './components/HeartViewer';
@@ -30,7 +30,7 @@ export default function App() {
   const [schema, setSchema] = useState<SchemaResponse | null>(null);
   const [formValues, setFormValues] = useState<PatientPayload>({});
   const [prediction, setPrediction] = useState<PredictResponse | null>(null);
-  const [medianBaselinePrediction, setMedianBaselinePrediction] =
+  const [frozenBaselinePrediction, setFrozenBaselinePrediction] =
     useState<PredictResponse | null>(null);
   const [selectedTarget, setSelectedTarget] = useState<TargetName>('Cath');
   const [selectionNonce, setSelectionNonce] = useState(0);
@@ -41,6 +41,7 @@ export default function App() {
   const [fluxResetNonce, setFluxResetNonce] = useState(0);
 
   const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [isSlowWarmup, setIsSlowWarmup] = useState(false);
   const [isPredicting, setIsPredicting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -48,15 +49,15 @@ export default function App() {
     async (
       payload: PatientPayload,
       activeSchema: SchemaResponse,
-      options?: { cacheAsMedian?: boolean },
+      options?: { freezeAsBaseline?: boolean },
     ) => {
       setIsPredicting(true);
       setErrorMessage(null);
       try {
         const result = await predictRisk(payload, activeSchema.feature_names);
         setPrediction(result);
-        if (options?.cacheAsMedian) {
-          setMedianBaselinePrediction(result);
+        if (options?.freezeAsBaseline) {
+          setFrozenBaselinePrediction(result);
         }
         setIsDirty(false);
       } catch (err) {
@@ -76,9 +77,16 @@ export default function App() {
 
   const bootstrapApp = useCallback(async () => {
     setIsBootstrapping(true);
+    setIsSlowWarmup(false);
     setErrorMessage(null);
+    const slowTimer = window.setTimeout(() => {
+      setIsSlowWarmup(true);
+    }, 3000);
+
     try {
       const [healthRes, schemaRes] = await Promise.all([fetchHealth(), fetchSchema()]);
+      window.clearTimeout(slowTimer);
+      setIsSlowWarmup(false);
       setHealth(healthRes);
       setSchema(schemaRes);
       const defaults = buildDefaultPatient(schemaRes);
@@ -86,14 +94,16 @@ export default function App() {
       setActivePreset('median');
       setPresetRevision((r) => r + 1);
       setIsBootstrapping(false);
-      await runPrediction(defaults, schemaRes, { cacheAsMedian: true });
+      await runPrediction(defaults, schemaRes, { freezeAsBaseline: true });
     } catch (err) {
+      window.clearTimeout(slowTimer);
+      setIsSlowWarmup(false);
       const msg =
         err instanceof Error
           ? err.message
           : 'Unable to reach FastAPI inference backend.';
       setErrorMessage(
-        `Backend connection failed: ${msg}. Ensure FastAPI is running on port 8000.`,
+        `Backend connection failed: ${msg}. Ensure the FastAPI inference API is reachable.`,
       );
       setIsBootstrapping(false);
     }
@@ -147,7 +157,7 @@ export default function App() {
     setActivePreset(preset);
     setPresetRevision((r) => r + 1);
     setIsDirty(true);
-    void runPrediction(nextValues, schema, { cacheAsMedian: preset === 'median' });
+    void runPrediction(nextValues, schema);
   };
 
   const handleSubmit = () => {
@@ -177,13 +187,13 @@ export default function App() {
 
   return (
     <div className="relative flex min-h-screen flex-col bg-[#050506] text-neutral-100">
-      {/* Interactive GLSL Flux Contour Background (Ref Image 1) */}
+      {/* Interactive GLSL Flux Contour Background */}
       <FluxCanvas resetNonce={fluxResetNonce} />
 
-      {/* Minimal Floating Top Controls (zero SaaS dashboard chrome) */}
+      {/* Minimal Floating Top Controls */}
       <header className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <span className="text-base font-medium tracking-tight text-white">
+          <span className="text-lg font-medium tracking-tight text-white">
             CardioInspection
           </span>
           {!health && !isBootstrapping && (
@@ -213,7 +223,7 @@ export default function App() {
                   key={preset.id}
                   type="button"
                   onClick={() => handleApplyPreset(preset.id)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  className={`rounded-full px-3.5 py-1 text-[13px] font-medium transition ${
                     active
                       ? 'bg-white text-zinc-950'
                       : 'text-neutral-400 hover:text-neutral-100'
@@ -236,6 +246,18 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {/* Subtle Cold-Start Status Notice when /schema takes >3s */}
+      {isBootstrapping && isSlowWarmup && !errorMessage && (
+        <div className="relative z-10 mx-auto mt-2 w-full max-w-[1440px] px-4 sm:px-6">
+          <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-[#111112]/90 px-4 py-2.5 text-xs text-neutral-200 backdrop-blur-md">
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-neutral-300" />
+            <span>
+              Waking up inference API (cold start &gt; 3s) &mdash; loading clinical schema and SHAP models...
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Error Alert Banner */}
       {errorMessage && (
@@ -291,7 +313,7 @@ export default function App() {
             <section className="flex flex-col gap-4 lg:col-span-7">
               <RiskSummaryCards
                 prediction={prediction}
-                baselinePrediction={medianBaselinePrediction}
+                baselinePrediction={frozenBaselinePrediction}
                 schema={schema}
                 selectedTarget={selectedTarget}
                 onSelectTarget={handleSelectTarget}
