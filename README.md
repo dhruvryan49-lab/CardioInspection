@@ -7,7 +7,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Three.js](https://img.shields.io/badge/Three.js-R3F-000000?logo=threedotjs&logoColor=white)
 
-- **Live Interactive Dashboard:** https://cardio-inspection.vercel.app
+- **Live Interactive Dashboard:** [https://cardio-inspection.vercel.app](https://cardio-inspection-xr4j.vercel.app/)
 - **Live FastAPI Swagger Docs:** [https://cardioinspections.onrender.com/docs](https://cardioinspections.onrender.com/docs)
 
 > *Note: The FastAPI inference backend runs on Render's free tier and typically takes ~45–60 seconds to spin up on the first request after idle.*
