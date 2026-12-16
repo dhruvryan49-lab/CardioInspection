@@ -1,7 +1,16 @@
 # CardioInspection
 
-> **Live Demo:** `[Live Vercel Deployment URL — coming soon](https://your-vercel-deployment-url.vercel.app)`  
-> **Demo Walkthrough (20s):** `![CardioInspection 3D + SHAP Demo](docs/assets/demo-20s.gif)` *(placeholder — add 20s recording)*
+[![CI](https://github.com/dhruvryan49-lab/CardioInspection/actions/workflows/ci.yml/badge.svg)](https://github.com/dhruvryan49-lab/CardioInspection/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-2.0%2B-EC5928)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Three.js](https://img.shields.io/badge/Three.js-R3F-000000?logo=threedotjs&logoColor=white)
+
+- **Live Interactive Dashboard:** `<YOUR_VERCEL_URL>`
+- **Live FastAPI Swagger Docs:** [https://cardioinspections.onrender.com/docs](https://cardioinspections.onrender.com/docs)
+
+> *Note: The FastAPI inference backend runs on Render's free tier and typically takes ~45–60 seconds to spin up on the first request after idle.*
 
 **CardioInspection** is an interactive clinical decision-support and educational web application that estimates **Overall Coronary Artery Disease (`Cath`)** probability alongside vessel-specific stenosis risk (**`LAD`**, **`LCX`**, **`RCA`**), computes exact **per-patient SHAP feature attributions** mapped back to all 54 clinical inputs, and visualizes territorial risk on an interactive **WebGL 3D coronary heart model**.
 

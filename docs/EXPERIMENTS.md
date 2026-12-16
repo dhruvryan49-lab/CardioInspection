@@ -30,6 +30,7 @@ This document records the experimental methodology, leakage guards, feature engi
 ## 2. Evaluation & Split Design
 
 ### Cross-Validation Protocol (`ml/evaluate.py`)
+- **Patient-Level Split Integrity**: The cohort contains strictly one observation per unique patient (`N = 303`, no multi-visit duplicates in tabular modeling), guaranteeing zero patient overlap between training and validation folds; repeated-CV outputs are additionally grouped by `repeat` (`1..5`) so calibration never pools correlated `5N` repeat observations.
 - **Splitter**: `RepeatedStratifiedKFold(n_splits=5, n_repeats=5, random_state=42)` — 25 total fold fits per model per target, with each repeat producing exactly `N = 303` unique out-of-fold (OOF) predictions.
 - **Zero Preprocessing Leakage**: `ColumnTransformer` (imputers, scalers, one-hot encoders) is instantiated and fit **strictly on each training fold (`X_train`)** and applied cleanly to `X_test`.
 - **Primary Performance Metric**: Pooled OOF predictions computed **within each repeat** (`N = 303` per repeat) and reported as `mean ± sample std` across the `5` repeats.
