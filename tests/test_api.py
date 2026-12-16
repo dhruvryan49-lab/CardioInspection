@@ -13,7 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.main import app
+from backend.main import _parse_cors_origins, app
 from ml.evaluate import load_data
 
 TARGETS = ("Cath", "LAD", "LCX", "RCA")
@@ -149,3 +149,10 @@ def test_predict_invalid_payloads_return_422(
 ) -> None:
     response = client.post("/predict", json=bad_payload)
     assert response.status_code == 422
+
+
+def test_parse_cors_origins_env_helper() -> None:
+    parsed = _parse_cors_origins(
+        " http://localhost:5173 , https://cardio.vercel.app , "
+    )
+    assert parsed == ["http://localhost:5173", "https://cardio.vercel.app"]
